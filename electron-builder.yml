@@ -16,6 +16,9 @@ win:
     - zip
 mac:
   category: public.app-category.productivity
+  # Locale data files are not code; signing each one with a timestamp is very slow.
+  signIgnore:
+    - '\.lproj/locale\.pak$'
   target:
     - dmg
     - zip
