@@ -388,7 +388,11 @@ export default function App() {
         <WelcomeView
           recents={store.recents}
           onCreate={onOpenDatabase}
-          onOpen={onOpenDatabase}
+          onOpen={() => {
+            void window.kbase.dbOpen().then(async (result) => {
+              if (result.ok && result.data) await store.initialize();
+            });
+          }}
           onOpenPath={(path) => {
             void window.kbase.dbOpenPath(path).then(async (result) => {
               if (result.ok) await store.initialize();
@@ -401,6 +405,7 @@ export default function App() {
         />
         <DatabaseDialog
           open={store.dialogs.database}
+          createOnly
           onClose={() => store.closeDialog('database')}
         />
         <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />

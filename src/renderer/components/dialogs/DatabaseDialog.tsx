@@ -6,9 +6,10 @@ import { ClearableInput, ClearableTextarea } from '../ClearableInput';
 interface Props {
   open: boolean;
   onClose: () => void;
+  createOnly?: boolean;
 }
 
-export default function DatabaseDialog({ open, onClose }: Props) {
+export default function DatabaseDialog({ open, onClose, createOnly = false }: Props) {
   const active = useAppStore((state) => state.activeDb);
   const recents = useAppStore((state) => state.recents);
   const initialize = useAppStore((state) => state.initialize);
@@ -59,7 +60,7 @@ export default function DatabaseDialog({ open, onClose }: Props) {
       >
         <div className="dialog-header">
           <h2 id="database-title" className="dialog-title">
-            Database
+            {createOnly ? 'Create database' : 'Database'}
           </h2>
           <button type="button" className="icon-button" onClick={onClose}>
             Close
@@ -82,7 +83,7 @@ export default function DatabaseDialog({ open, onClose }: Props) {
               onClear={() => setDescription('')}
             />
           </label>
-          {active && (
+          {active && !createOnly && (
             <button
               type="button"
               className="primary-button"
@@ -100,74 +101,80 @@ export default function DatabaseDialog({ open, onClose }: Props) {
             <button type="button" className="primary-button" onClick={create}>
               Create
             </button>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() =>
-                requestAction(() => {
-                  void (async () => {
-                    const result = await window.kbase.dbOpen();
-                    if (result.ok && result.data) {
-                      await initialize();
-                      onClose();
-                    }
-                  })();
-                })
-              }
-            >
-              Open...
-            </button>
-            <button
-              type="button"
-              className="secondary-button"
-              disabled={!active}
-              onClick={() =>
-                requestAction(() => {
-                  void (async () => {
-                    const result = await window.kbase.dbClose();
-                    if (result.ok) {
-                      await initialize();
-                      onClose();
-                    }
-                  })();
-                })
-              }
-            >
-              Close database
-            </button>
+            {!createOnly && (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() =>
+                  requestAction(() => {
+                    void (async () => {
+                      const result = await window.kbase.dbOpen();
+                      if (result.ok && result.data) {
+                        await initialize();
+                        onClose();
+                      }
+                    })();
+                  })
+                }
+              >
+                Open...
+              </button>
+            )}
+            {!createOnly && (
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={!active}
+                onClick={() =>
+                  requestAction(() => {
+                    void (async () => {
+                      const result = await window.kbase.dbClose();
+                      if (result.ok) {
+                        await initialize();
+                        onClose();
+                      }
+                    })();
+                  })
+                }
+              >
+                Close database
+              </button>
+            )}
           </div>
-          <div className="recent-list" aria-label="Recent databases">
-            {recents.map((recent: RecentDatabaseEntry) => (
-              <div className="recent-row" key={recent.filePath}>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  disabled={recent.exists === false}
-                  onClick={() => void openSelected(recent.filePath)}
-                >
-                  {recent.displayName ?? recent.filePath}
-                </button>
-                {recent.exists === false && <span>Missing file</span>}
-                <button
-                  type="button"
-                  className="icon-button"
-                  onClick={() => void window.kbase.dbRevealInFolder(recent.filePath)}
-                >
-                  Reveal
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  onClick={async () => {
-                    const result = await window.kbase.dbRemoveRecent(recent.filePath);
-                    if (result.ok) await initialize();
-                  }}
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
-          </div>
+          {!createOnly && (
+            <div className="recent-list" aria-label="Recent databases">
+              {recents.map((recent: RecentDatabaseEntry) => (
+                <div className="recent-row" key={recent.filePath}>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={recent.exists === false}
+                    onClick={() => void openSelected(recent.filePath)}
+                  >
+                    {recent.displayName ?? recent.filePath}
+                  </button>
+                  {recent.exists === false && <span>Missing file</span>}
+                  <button
+                    type="button"
+                    className="icon-button"
+                    onClick={() => void window.kbase.dbRevealInFolder(recent.filePath)}
+                  >
+                    Reveal
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    onClick={async () => {
+                      const result = await window.kbase.dbRemoveRecent(recent.filePath);
+                      if (result.ok) await initialize();
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
