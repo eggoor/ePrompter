@@ -1,0 +1,33 @@
+appId: com.eprompter.kbase
+productName: ePrompter
+# better-sqlite3 13 ships native prebuilds for the supported platforms.
+npmRebuild: false
+directories:
+  output: release
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+asarUnpack:
+  - '**/*.node'
+win:
+  target:
+    - nsis
+    - zip
+mac:
+  category: public.app-category.productivity
+  target:
+    - dmg
+    - zip
+linux:
+  category: Office
+  target:
+    - AppImage
+    - deb
+fileAssociations:
+  - ext: kbase.db
+    name: Knowledge Base Database
+    role: Editor
+  - ext: kbase
+    name: Knowledge Base Archive
+    role: Editor

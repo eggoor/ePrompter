@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-electron/
+release/
+coverage/
+playwright-report/
+test-results/
+*.log
+*.kbase.db
+*.kbase.db-wal
+*.kbase.db-shm
+*.kbase
+.DS_Store
+Thumbs.db
