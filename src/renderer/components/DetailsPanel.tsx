@@ -54,6 +54,7 @@ export default function DetailsPanel(props: Props) {
         !props.selected ||
         !(event.ctrlKey || event.metaKey) ||
         event.altKey ||
+        event.shiftKey ||
         document.querySelector('[data-testid="help-dialog"]')
       )
         return;

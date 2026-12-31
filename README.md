@@ -4,7 +4,7 @@ An offline-first desktop knowledge base built with Electron, React, TypeScript, 
 
 ## Install and run
 
-Install a current Node.js release compatible with the versions in `package.json`, then run `npm ci`. Native SQLite builds may require platform build tools.
+Install the Node.js version listed in `.nvmrc`, then run `npm ci`. The SQLite module includes prebuilt x64 and arm64 binaries for Windows, macOS and Linux, so SQLite itself is not compiled there. Its install step still runs `node-gyp`, which needs Python and the platform's C++ build tools.
 
 | Command | Purpose |
 | --- | --- |
@@ -19,7 +19,7 @@ Install a current Node.js release compatible with the versions in `package.json`
 | `npm run dist:mac` | Package for macOS |
 | `npm run dist:linux` | Package for Linux |
 
-Development builds the main process and preload at startup. Restart the command after changing those files. Packaging requires the target platform's build prerequisites. SQLite native modules may need rebuilding for Electron with `npm run rebuild:native`. Run tests against the Node-compatible build of the module.
+Development builds the main process and preload at startup. Restart the command after changing those files. Packaging requires the target platform's build prerequisites. The same SQLite binary works in Node.js and Electron, so `npm run rebuild:native` is not normally needed.
 
 ## GitHub Actions
 
@@ -29,11 +29,15 @@ Push a tag matching the package version, such as `v0.1.0`, to run CI, build the 
 
 ## Using knowledge bases
 
-Create or open a database from the welcome screen or database dialog. A database contains fields and their chapters. Each chapter automatically has one Markdown elaboration, initially empty and ready for editing. Elaborations cannot be created or deleted separately and do not have tags. Fields and chapters support tags through the compact + control. Use the panel filters to narrow fields and chapters or highlight matches in an elaboration. The database dialog lists recent files and can remove a recent entry without deleting the file.
+Create or open a database from the welcome screen or database dialog. A database contains fields and their chapters. Each chapter automatically has one Markdown elaboration, initially empty and ready for editing. Elaborations cannot be created or deleted separately and do not have tags. Fields and chapters support tags through the compact + control. Use the panel filters to narrow fields and chapters or highlight matches in an elaboration. The database dialog lists recent files and can remove a recent entry without deleting the file. New databases are saved with the `.kbase.db` extension. Files ending in `.kbase` are archives, which are imported rather than opened.
 
-Use the editor mode controls to switch between rendered Markdown, live editing and raw source. Use the toolbar and context menus for entity operations, import, export, backups and settings.
+Use the editor mode controls to switch between rendered Markdown, live editing and raw source. Add a field or chapter with the + button in its panel, and right-click an entry to rename, tag, move or delete it. The toolbar covers global search, import, export, backups, databases, settings and help.
 
-Keyboard shortcuts are listed in `src/shared/shortcuts.ts`. Editor shortcuts for find, replace and undo/redo are available through the editor controls.
+Edits are saved automatically after a short delay. Autosave can be turned off in settings. At startup the application reopens the last database and selection, unless you had returned to the home screen.
+
+Press F1 to see the keyboard shortcuts, which are defined in `src/shared/shortcuts.ts`. Find and replace are also available through the editor controls. Replace changes one match at a time.
+
+The editor has a few more shortcuts: Ctrl+Z and Ctrl+Y undo and redo, and Ctrl+B, Ctrl+I, Ctrl+K and Ctrl+\` format the selection as bold, italic, a link or inline code. On macOS, use Cmd instead of Ctrl, and Cmd+Shift+Z to redo.
 
 ## Architecture and storage
 
@@ -43,7 +47,7 @@ The database schema in `src/main/db/schema.ts` contains metadata, migration hist
 
 Schema version 2 combines older multi-detail chapters into one elaboration with a heading for each former detail. Former detail tags move to the chapter. Original detail records and tags are retained in `legacy_detail_snapshots` for recovery.
 
-Recent databases and preferences are stored in the application's user-data directory. The database display name is independent of its UUID.
+Recent databases, preferences and session state are stored in the application's user-data directory. New databases and backups also go there unless you choose another location. The database display name is independent of its UUID.
 
 ## Archives
 
@@ -53,8 +57,12 @@ Import preview compares UUIDs. Skip leaves matching records unchanged, merge upd
 
 ## Backups and recovery
 
-Create a backup from the backup dialog and choose a backup directory in settings. Backups are SQLite database files. Restore from the backup dialog after saving any open edits. Keep a separate copy of important databases and backups before recovery.
+Create a backup from the backup dialog and choose a backup directory in settings. Settings can also turn on automatic backups, which run whenever a database is created or opened. Backups are SQLite database files.
+
+By default, only the 10 newest backups of each database are kept, including manual ones. Creating another deletes the oldest. Change the limit in settings, or copy backups you want to keep to another directory.
+
+Restoring a backup replaces the contents of the open database. The dialog lists every backup in the directory, including those of other databases, so check the file name first. If there are unsaved edits, the application asks what to do with them. The replaced file is kept beside the database with `.before-restore.bak` added to its name, until the next restore overwrites it. Keep a separate copy of important databases and backups before recovery.
 
 ## Validation status
 
-Automated tests cover database operations, repositories, settings, backups, archive round trips, filtering, Markdown and store behavior. Run the build and tests on each target operating system before distributing a release. Packaging configuration exists for Windows, macOS and Linux. Builds on other platforms have not been verified from this workspace.
+Automated tests cover database operations, repositories, settings, backups, archive round trips, filtering, Markdown and store behavior. Desktop tests cover editing, keyboard shortcuts and session restore. CI runs the desktop tests on Windows only and does not test packaged applications, so check the packages on each target operating system before distributing a release.

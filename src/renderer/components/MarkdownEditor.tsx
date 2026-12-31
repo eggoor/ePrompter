@@ -166,7 +166,8 @@ export default function MarkdownEditor({
               return true;
             },
           },
-          ...defaultKeymap,
+          // CodeMirror binds this key to "delete line", but the app uses it for global search.
+          ...defaultKeymap.filter((binding) => binding.key !== 'Shift-Mod-k'),
           ...historyKeymap,
           indentWithTab,
         ]),

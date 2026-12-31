@@ -250,3 +250,67 @@ test('restores the last workspace and returns home safely', async () => {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('keeps the listed shortcuts working while the editor is focused', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'eprompter-shortcuts-'));
+  const app = await electron.launch({
+    args: ['.'],
+    env: { ...process.env, EPROMPTER_TEST_USER_DATA: directory },
+  });
+  try {
+    const page = await app.firstWindow();
+    await page.evaluate(
+      async (filePath) => {
+        const db = await window.kbase.dbCreate({ filePath, name: 'Shortcut test' });
+        if (!db.ok) throw new Error(db.error.message);
+        const field = await window.kbase.fieldCreate('Science');
+        if (!field.ok) throw new Error(field.error.message);
+        const chapter = await window.kbase.chapterCreate(field.data.uuid, 'Physics');
+        if (!chapter.ok) throw new Error(chapter.error.message);
+        await window.kbase.dbSaveLastSelection({
+          fieldUuid: field.data.uuid,
+          chapterUuid: chapter.data.uuid,
+          detailUuid: null,
+        });
+        await window.kbase.settingsUpdate({ autoSaveEnabled: false });
+      },
+      path.join(directory, 'shortcuts.kbase.db'),
+    );
+    await page.reload();
+    const lines = page.locator('.cm-line');
+    const text = ['line one', 'line two', 'line three'];
+    await page.locator('.cm-content').click();
+    await page.keyboard.insertText(text.join('\n'));
+    await expect(lines).toHaveText(text);
+
+    // Match navigation has to count the unsaved text.
+    const matches = page.getByTestId('match-count');
+    await page.getByTestId('detail-filter').fill('line');
+    await expect(matches).toHaveText('1 / 3');
+    await lines.nth(1).click();
+    await page.keyboard.press('Meta+g');
+    await expect(matches).toHaveText('2 / 3');
+    await page.keyboard.press('Meta+Shift+G');
+    await expect(matches).toHaveText('1 / 3');
+
+    await page.keyboard.press('Control+s');
+    await expect(page.getByTestId('saved-indicator')).toBeVisible();
+    await page.keyboard.press('Control+Shift+K');
+    const search = page.getByTestId('global-search-dialog');
+    await expect(search).toBeVisible();
+    await expect(lines).toHaveText(text);
+    await search.getByRole('button', { name: 'Close' }).click();
+
+    await lines.nth(1).click();
+    await page.keyboard.press('Control+Shift+F');
+    const newField = page.getByRole('dialog', { name: 'New field name' });
+    await expect(newField).toBeVisible();
+    await newField.getByRole('button', { name: 'Cancel' }).click();
+    await page.keyboard.press('Control+f');
+    await expect(page.getByTestId('detail-filter')).toBeFocused();
+    await expect(lines).toHaveText(text);
+  } finally {
+    await app.close();
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});

@@ -133,12 +133,15 @@ export default function App() {
         }
       }
 
-      // F3 / Shift+F3 match navigation
-      if (event.key === 'F3') {
+      // F3 / Shift+F3 match navigation, also Cmd+G / Cmd+Shift+G on macOS
+      if (event.key === 'F3' || (event.metaKey && keyLower === 'g')) {
         event.preventDefault();
         const state = useAppStore.getState();
         const count = state.selectedDetail
-          ? countDetailMatches(state.selectedDetail, state.detailFilter)
+          ? countDetailMatches(
+              { ...state.selectedDetail, content: state.draftContent },
+              state.detailFilter,
+            )
           : 0;
         if (event.shiftKey) state.prevMatch(count);
         else state.nextMatch(count);
